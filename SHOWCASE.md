@@ -287,5 +287,6 @@ This step has no live commands. It gives the audience the words the rest of the 
 | `quint verify` prints `Connection dropped` | An earlier Apalache server still holds port 8822. Wait 10 seconds and rerun. |
 | A seed prints a different trace | Check that `npx quint --version` prints `0.35.0`. `package-lock.json` pins it. |
 | Postgres is not available | Run `npm run act2:replay` and `MUTANT=<name> npm run act2:replay` against the stand-in, and say so. |
-| The service replay fails at boot | Read `output/stack/quint-act2/backend.log` in the clinic checkout. |
+| The service replay prints `Can't reach database server at 127.0.0.1:5432` | Postgres is not running. Run `"$CLINIC_REPO"/.claude/skills/verify-clinic/scripts/ensure-postgres.sh`, then rerun. |
+| The service replay fails at boot for another reason | Read `output/stack/quint-act2/backend.log`, or `output/stack/quint-ocr/backend.log` for the bill replay, in the clinic checkout. |
 | You present after 22:00 UTC | A new sale is a late entry and starts in `RECONCILIATION_REQUIRED`. The service adapter stops with that message. Use the stand-in. |

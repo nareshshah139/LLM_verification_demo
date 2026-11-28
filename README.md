@@ -54,8 +54,8 @@ CLINIC_REPO=/path/to/Clinic_Management_System npm run check
 
 Without `CLINIC_REPO`, `npm run check` skips the voice replay and says so.
 
-- Check the clinic repo out at `bc29d1e` or later. The service mutants patch exact source text, and each one stops with `mutant text must occur once` if that text has changed.
-- The service adapters boot the API with `scripts/stack/boot.cjs` and pass `backendOnly: true`. That option exists on the clinic branch `claude/wonderful-feynman-18l6o0`. Without it the stack also starts the Next.js frontend, which is slower and needs the frontend dependencies.
+- Any clinic commit from `bc29d1e` on works while the subject files stay unchanged. The kit was checked against clinic `main` at `c3d13a0`, where those files are identical to `bc29d1e`. The service mutants patch exact source text, and each one stops with `mutant text must occur once` if that text has changed.
+- Run `npm ci` in the clinic checkout first. The service adapters boot the API with `scripts/stack/boot.cjs` and pass `backendOnly: true`. Clinic `main` ignores that option and also starts the Next.js frontend, which adds about 5 seconds per replay. The option exists on the clinic branch `claude/wonderful-feynman-18l6o0`.
 
 ## Files
 
