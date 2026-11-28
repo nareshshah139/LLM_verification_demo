@@ -31,7 +31,7 @@ The replay compares `kind`, `target`, `reg`, `attempt`, `note`, `owner` (from th
 
 ## Run it
 
-Run these from `verification/quint`. The outputs are under Measured.
+Run these from the root of this repository, with `CLINIC_REPO` set to a clinic checkout. The outputs are under Measured.
 
 ```sh
 npm ci

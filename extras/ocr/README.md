@@ -2,7 +2,7 @@
 
 A second subject for the Quint kit. `spec/purchaseBill.qnt` models `PharmacyPurchaseInvoiceStatus` for one bill with one line. The TLA+ suite leaves review, rejection and reopening out (`verification/state-machines/purchase-import/README.md:93`). This spec covers them.
 
-Every line number below is in `backend/src/modules/pharmacy/pharmacy-purchase-invoice.service.ts` (S) at 09d2709 unless the file is named. The service file last changed at 57d67c0. Run everything from `verification/quint`. The `ocr:*` scripts are in `package.json`.
+Every line number below is in `backend/src/modules/pharmacy/pharmacy-purchase-invoice.service.ts` (S) at 09d2709 unless the file is named. The service file last changed at 57d67c0. Run everything from the root of this repository. The `ocr:*` scripts are in `package.json`, and `ocr:replay:service` needs `CLINIC_REPO` set to a clinic checkout.
 
 ## Model to code
 

@@ -9,10 +9,10 @@ Every output quoted below was measured on 2026-11-28 with Quint 0.35.0, Apalache
 
 ## The day before
 
-1. Install the kit on the laptop you will present from. You need Node 18 or later and a Java runtime.
+1. Clone this repository and the clinic repository on the laptop you will present from. You need Node 18 or later and a Java runtime. Run every kit command from the root of this repository, with `CLINIC_REPO` set to the clinic checkout.
 
    ```bash
-   cd verification/quint
+   export CLINIC_REPO=/path/to/Clinic_Management_System
    ```
 
    ```bash
@@ -30,7 +30,7 @@ Every output quoted below was measured on 2026-11-28 with Quint 0.35.0, Apalache
 3. If you will run Act 2 against the real service, set up Postgres and the repo's dependencies, then run the service checks.
 
    ```bash
-   (cd ../.. && npm ci && .claude/skills/verify-clinic/scripts/ensure-postgres.sh)
+   (cd "$CLINIC_REPO" && npm ci && .claude/skills/verify-clinic/scripts/ensure-postgres.sh)
    ```
 
    ```bash
@@ -48,7 +48,7 @@ Every output quoted below was measured on 2026-11-28 with Quint 0.35.0, Apalache
 1. Set the terminal font to 18 pt or larger.
 2. Open three windows:
    - The deck, in present mode.
-   - A terminal at `verification/quint`.
+   - A terminal at the root of this repository, with `CLINIC_REPO` exported.
    - An editor with `spec/partnerSale.qnt`, `act2/replay.mjs` and `act3/traces/e2e-partner.json` in tabs.
 3. Run the quick check. It skips Apalache and confirms the laptop is ready.
 
@@ -80,10 +80,10 @@ If you run late, skip step 3.2 and slide 18. Keep all three jobs.
 ## Step 1. Open with the problem (slides 1 to 3)
 
 1. Show slide 1 and state the promise: one 98-line spec, three jobs, on code we ship.
-2. Show slide 2. Run this from the repo root:
+2. Show slide 2. Run:
 
    ```bash
-   grep -n CANCELLED backend/src/modules/pharmacy/pharmacy-partner-sales.service.ts
+   grep -n CANCELLED "$CLINIC_REPO"/backend/src/modules/pharmacy/pharmacy-partner-sales.service.ts
    ```
 
    You should see:
@@ -287,5 +287,5 @@ This step has no live commands. It gives the audience the words the rest of the 
 | `quint verify` prints `Connection dropped` | An earlier Apalache server still holds port 8822. Wait 10 seconds and rerun. |
 | A seed prints a different trace | Check that `npx quint --version` prints `0.35.0`. `package-lock.json` pins it. |
 | Postgres is not available | Run `npm run act2:replay` and `MUTANT=<name> npm run act2:replay` against the stand-in, and say so. |
-| The service replay fails at boot | Read `output/stack/quint-act2/backend.log` in the repo root. |
+| The service replay fails at boot | Read `output/stack/quint-act2/backend.log` in the clinic checkout. |
 | You present after 22:00 UTC | A new sale is a late entry and starts in `RECONCILIATION_REQUIRED`. The service adapter stops with that message. Use the stand-in. |

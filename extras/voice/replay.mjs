@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const esbuild = await import('esbuild').catch(() => {
-  console.error('esbuild is missing. Run npm ci in verification/quint.');
+  console.error('esbuild is missing. Run npm ci in the root of this repository.');
   process.exit(2);
 });
 const SOURCE = clinicPath('frontend/src/lib/voice-bar.ts');

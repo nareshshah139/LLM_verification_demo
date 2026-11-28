@@ -10,15 +10,13 @@ Each job points the same spec at a different thing: nothing yet, the coded servi
 
 The partner daily sale is the one pharmacy lifecycle with no model in the TLA+ suite under `verification/state-machines/`. Half of it is coded: `commitStock` and `reconcileLine`. The other half is not. `CANCELLED` is in the enum, two guards refuse it, and `PartnerDailySync.tsx` renders it, but no backend code writes it.
 
-Every line number below is in `backend/src/modules/pharmacy/pharmacy-partner-sales.service.ts` at commit `bc29d1e`, unless the line says otherwise.
+The subject code lives in [Clinic_Management_System](https://github.com/nareshshah139/Clinic_Management_System). Every line number below is in `backend/src/modules/pharmacy/pharmacy-partner-sales.service.ts` at commit `bc29d1e` of that repository, unless the line says otherwise.
 
 ## Run it
 
 You need Node 18 or later and a Java runtime, because Apalache runs on the JVM. The kit was measured on Node 22.23.5 with Quint 0.35.0 and Apalache 0.62.4.
 
-```bash
-cd verification/quint
-```
+Run every command from the root of this repository.
 
 ```bash
 npm ci
@@ -30,10 +28,14 @@ npm run check
 
 `npm run check` runs every act of the demo and both extra subjects. It asserts the outcome this script expects: a violation where the script expects one, and a pass where it expects a pass. It takes about 2 minutes, most of it in Apalache. `SKIP_APALACHE=1` skips `quint verify`. The first `quint verify` downloads Apalache into `~/.quint`, so run the check once on a good network.
 
-To also replay Act 2 against the real service and its mutants, start Postgres and install the repo's dependencies first:
+To also replay Act 2 against the real service and its mutants, point `CLINIC_REPO` at a clinic checkout, then install its dependencies and start Postgres:
 
 ```bash
-(cd ../.. && npm ci && .claude/skills/verify-clinic/scripts/ensure-postgres.sh)
+export CLINIC_REPO=/path/to/Clinic_Management_System
+```
+
+```bash
+(cd "$CLINIC_REPO" && npm ci && .claude/skills/verify-clinic/scripts/ensure-postgres.sh)
 ```
 
 ```bash
@@ -42,21 +44,18 @@ SERVICE=1 npm run check
 
 `SERVICE=1` adds the partner sale and purchase bill replays against the real services, with every mutant patched into the real source and restored afterwards. It adds about 10 minutes.
 
-## Split it into its own repository
+## Point it at the clinic code
 
-The kit is a self-contained npm package. To publish it as a separate repository with its history, run this from the clinic repo root, then push the new branch to an empty repository:
-
-```bash
-git subtree split --prefix=verification/quint -b clinic-quint-demo
-```
-
-On its own, every Act 1, Act 2 stand-in and Act 3 script works, along with the OCR spec and its stand-in replay. Three replays read clinic source: the voice replay, and both service replays. Point them at a clinic checkout:
+Every spec, the Act 2 stand-in, Act 3 and the OCR stand-in replay run from this repository alone. Three replays run clinic code, so they read a clinic checkout from `CLINIC_REPO`: the voice replay, and both service replays.
 
 ```bash
 CLINIC_REPO=/path/to/Clinic_Management_System npm run check
 ```
 
 Without `CLINIC_REPO`, `npm run check` skips the voice replay and says so.
+
+- Check the clinic repo out at `bc29d1e` or later. The service mutants patch exact source text, and each one stops with `mutant text must occur once` if that text has changed.
+- The service adapters boot the API with `scripts/stack/boot.cjs` and pass `backendOnly: true`. That option exists on the clinic branch `claude/wonderful-feynman-18l6o0`. Without it the stack also starts the Next.js frontend, which is slower and needs the frontend dependencies.
 
 ## Files
 
