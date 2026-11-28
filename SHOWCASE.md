@@ -1,8 +1,8 @@
 # Showcase formal verification to engineers
 
-This runbook takes you through a 60-minute session for engineers. You present a 33-slide deck and run the kit live in a terminal between slides. The audience sees one Quint spec do three jobs on the clinic's own code, and leaves knowing when each job pays off.
+This runbook takes you through a 60-minute session for engineers. You present a 40-slide deck and run the kit live in a terminal between slides. The audience sees one Quint spec do three jobs on the clinic's own code, and leaves knowing when each job pays off.
 
-- The deck: [One spec, three jobs](https://claude.ai/artifact/AfLEbGtFmeVJC3fkM9MCDG). It is private until you share it from its **Share** menu. Every slide has speaker notes that explain the slide from first principles. Each of the three services gets a statechart, followed by a slide of the guards behind its arrows.
+- The deck: [One spec, three jobs](https://claude.ai/artifact/AfLEbGtFmeVJC3fkM9MCDG). It is private until you share it from its **Share** menu. Every slide has speaker notes that explain the slide from first principles. Each of the three specs has its own colour: blue for inventory, violet for OCR and teal for voice. Each opens with a divider, then a level 0 statechart, then level 1 sub-state charts drawn from the code.
 - The kit: this folder. `README.md` describes the files and how to run them.
 
 Every output quoted below was measured on 2026-11-28 with Quint 0.35.0, Apalache 0.62.4 and Node 22.23.5. Line numbers are in `backend/src/modules/pharmacy/pharmacy-partner-sales.service.ts` at commit `bc29d1e`, unless a step names another file.
@@ -66,16 +66,16 @@ Every output quoted below was measured on 2026-11-28 with Quint 0.35.0, Apalache
 
 | Time | Slides | Segment | Live in the terminal | The sentence to land |
 | --- | --- | --- | --- | --- |
-| 0:00 to 0:06 | 1 to 4 | The problem and the three services | `grep -n CANCELLED` | "The status exists, the UI shows it, and nothing writes it." |
-| 0:06 to 0:17 | 5 to 10 | First principles and the partner-sale statechart | None | "A test checks one run. An invariant is checked after every step of every run." |
-| 0:17 to 0:27 | 11 to 14 | Job 1. Design-time model checking | `npm run act1:*` | "The checker found the stock bug before we wrote cancel." |
-| 0:27 to 0:38 | 15 to 20 | Job 2. Model-based testing | `npm run act2:*` and one mutant | "200 runs nobody wrote by hand, and every broken guard got caught." |
-| 0:38 to 0:44 | 21 to 23 | Job 3. Trace validation | `npm run act3:*` | "A recorded run is either allowed by the spec, or one of them is wrong." |
-| 0:44 to 0:52 | 24 to 30 | The bill and voice statecharts and results | `npm run ocr:design`, optional | "The method found a gap in code that already ships." |
-| 0:52 to 0:55 | 31 to 33 | Close | None | "Same spec, three jobs, three different costs." |
-| 0:55 to 1:00 | 33 | Questions | None | |
+| 0:00 to 0:06 | 1 to 4 | The problem and the three specs | `grep -n CANCELLED` | "The status exists, the UI shows it, and nothing writes it." |
+| 0:06 to 0:14 | 5 to 8 | Basics | None | "A test checks one run. An invariant is checked after every step of every run." |
+| 0:14 to 0:27 | 9 to 16 | Spec 1 statecharts, then Job 1 | `npm run act1:*` | "The checker found the stock bug before we wrote cancel." |
+| 0:27 to 0:37 | 17 to 22 | Job 2. Model-based testing | `npm run act2:*` and one mutant | "200 runs nobody wrote by hand, and every broken guard got caught." |
+| 0:37 to 0:42 | 23 to 25 | Job 3. Trace validation | `npm run act3:*` | "A recorded run is either allowed by the spec, or one of them is wrong." |
+| 0:42 to 0:52 | 26 to 37 | Spec 2 (OCR) and spec 3 (voice) | `npm run ocr:design`, optional | "The method found a gap in code that already ships." |
+| 0:52 to 0:55 | 38 to 40 | Close | None | "Same spec, three jobs, three different costs." |
+| 0:55 to 1:00 | 40 | Questions | None | |
 
-If you run late, skip step 3.2, slide 20 and the two guard slides 25 and 29. Keep all three jobs.
+If you run late, skip step 3.2, slide 22, and the level 1 slides 12, 29 and 36. Keep all three jobs.
 
 ## Step 1. Open with the problem (slides 1 to 4)
 
@@ -96,22 +96,28 @@ If you run late, skip step 3.2, slide 20 and the two guard slides 25 and 29. Kee
 
    Line 23 declares the status. Lines 307 and 564 refuse it. `PartnerDailySync.tsx:692` displays it. Nothing writes it.
 3. Show slide 3. Explain the count. Each step offers up to 18 choices: a commit with the current or a stale version, a re-match with either version to a batch holding 0 to 5 units, or a cancel with either version and either design. Six steps give up to 34,012,224 sequences. A test checks one of them.
-4. Show slide 4 and name the three services: the partner daily sale, the scanned purchase bill and the voice bar. The partner sale carries all three jobs. The other two come back at step 6.
+4. Show slide 4 and name the three specs: inventory management (the partner daily sale), the OCR purchase bill and the voice bar. The partner sale carries all three jobs. The other two come back at step 6.
 
-## Step 2. Teach the first principles (slides 5 to 10)
+## Step 2. Teach the basics (slides 5 to 8)
 
 This step has no live commands. It gives the audience the words the rest of the session uses.
 
 1. Slide 5: the state is a few values, and an action is a guard plus an update. Map each line of the pseudo-code to the service: the cancelled check at line 307, the early return at line 325, the version check at line 332, and the take at line 604.
-2. Slide 6: teach the statechart notation on the partner sale. A rounded box is a state, an arrow is an event, and the dot marks the start. The shaded box is a parent state, `OPEN SALE`: an arrow drawn from it applies to every state inside it. Point at the dashed cancel arrow into `Cancelled`.
-3. Slide 7: walk the guards table. Each row is an event, with when it is refused and what it does otherwise. The last row, cancel, comes from the spec because the code has none.
-4. Slide 8: read `stockConserved` out loud. Every unit that left a shelf is held by a live sale. Explain that `deducted` and `returned` are bookkeeping variables the spec adds so the rule can be written down.
-5. Slide 9: switch to the editor and show `commitStock` in `spec/partnerSale.qnt` beside the service. Say: "Each action is one service method, including its refusals."
-6. Slide 10: name the three ways to search. Simulation samples random runs. Model checking checks every run up to N steps and returns the shortest bad one. An observation fails the run if an expected state is never reached.
+2. Slide 6: point at the picture. A commit moves units from the shelf to the live sale, and a cancel must give them back. Then read `stockConserved` out loud. Every unit that left a shelf is held by a live sale. Explain that `deducted` and `returned` are bookkeeping variables the spec adds so the rule can be written down.
+3. Slide 7: switch to the editor and show `commitStock` in `spec/partnerSale.qnt` beside the service. Say: "Each action is one service method, including its refusals."
+4. Slide 8: name the three ways to search. Simulation samples random runs. Model checking checks every run up to N steps and returns the shortest bad one. An observation fails the run if an expected state is never reached.
 
-## Step 3. Job 1, design-time model checking (slides 11 to 14)
+## Step 3. Spec 1 statecharts, then Job 1 (slides 9 to 16)
 
-1. Show slides 11 and 12. In the editor, open `cancel(v, compensate)` and `stepOpen`. `compensate` is a `nondet`, so every run tries both answers to "does cancel write committed units back?"
+Walk the inventory spec from the top down before Job 1:
+
+- Slide 9 is the blue divider for spec 1.
+- Slide 10 is level 0, the sale's lifecycle. Teach the notation here. A rounded box is a state, an arrow is an event, and the dot marks the start. The shaded box is a parent state, `OPEN SALE`, and an arrow drawn from it applies to every state inside it. Point at the dashed cancel arrow into `Cancelled`.
+- Slide 11 is level 1, inside one commit. Follow the checks in the order the code runs them, from the request to the derived status.
+- Slide 12 is level 1, inside one sale line: `Outstanding`, `Done`, `INSUFFICIENT_STOCK` and `UNMATCHED_BATCH`.
+
+
+1. Show slides 13 and 14. In the editor, open `cancel(v, compensate)` and `stepOpen`. `compensate` is a `nondet`, so every run tries both answers to "does cancel write committed units back?"
 2. Run the simulator:
 
    ```bash
@@ -131,7 +137,7 @@ This step has no live commands. It gives the audience the words the rest of the 
    ```
 
    State 1 commits 5 units. States 2 and 3 are commit retries against an empty shelf: the version moves and no stock moves. State 4 cancels, and the 5 units are gone.
-3. Show slide 13 and run the model checker:
+3. Show slide 15 and run the model checker:
 
    ```bash
    npm run act1:verify-open
@@ -147,7 +153,7 @@ This step has no live commands. It gives the audience the words the rest of the 
      ❌ stockConserved
    ```
 
-4. Show slide 14. Make the decision out loud: cancel writes committed units back. Show `stepDecided` in the editor, then run:
+4. Show slide 16. Make the decision out loud: cancel writes committed units back. Show `stepDecided` in the editor, then run:
 
    ```bash
    npm run act1:decided
@@ -183,9 +189,9 @@ This step has no live commands. It gives the audience the words the rest of the 
 
 7. Point at state 4. Staff re-matched the line to a batch with 5 units, then cancel wrote batch A's 5 units back to that batch, which now shows 10. Say: "This spec is now the ticket for cancel." Name the two open product questions: which batch gets the units back, and whether a fully committed sale may be cancelled.
 
-## Step 4. Job 2, model-based testing (slides 15 to 20)
+## Step 4. Job 2, model-based testing (slides 17 to 22)
 
-1. Show slides 15 and 16. Open `act2/traces/t_0.itf.json` and find state 2. Each step names the action and the choices behind it:
+1. Show slides 17 and 18. Open `act2/traces/t_0.itf.json` and find state 2. Each step names the action and the choices behind it:
 
    ```json
    "mbt::actionTaken": "commitStock",
@@ -193,8 +199,8 @@ This step has no live commands. It gives the audience the words the rest of the 
    ```
 
    If you skipped the preparation, run `npm run act2:traces` first. It writes 200 files.
-2. Show slide 17. Open `act2/replay.mjs`. `specView` reads a spec state into five fields: status, version, committed, onHand and reply. The adapter turns each step into an HTTP call and a 4xx response into `Refused`.
-3. Show slide 18 and replay the traces against the real service:
+2. Show slide 19. Open `act2/replay.mjs`. `specView` reads a spec state into five fields: status, version, committed, onHand and reply. The adapter turns each step into an HTTP call and a 4xx response into `Refused`.
+3. Show slide 20 and replay the traces against the real service:
 
    ```bash
    npm run act2:replay:service
@@ -205,7 +211,7 @@ This step has no live commands. It gives the audience the words the rest of the 
    ```
 
    It takes about 64 seconds, boot included. Without Postgres, run `npm run act2:replay` instead. It drives the in-memory stand-in in under a second and prints the same line. Say which one you ran.
-4. Show slide 19. Run one mutant live. `MUTANT` patches the real service source before boot and restores the file on exit.
+4. Show slide 21. Run one mutant live. `MUTANT` patches the real service source before boot and restores the file on exit.
 
    ```bash
    MUTANT=no-done-shortcut npm run act2:replay:service
@@ -223,11 +229,11 @@ This step has no live commands. It gives the audience the words the rest of the 
    | `drop-discrepancy` | Line 716 | `DIVERGED t_7.itf.json step 5: commitStock(available=4 v=2), status: spec RECONCILIATION_REQUIRED, code STOCK_COMMITTED` |
    | `no-precheck` | Line 332 only | `OK 200 traces, 2400 steps, code matched the spec after every step` |
 
-5. Show slide 20. Explain the survivor. The `updateMany` claim at line 335 filters on the expected version, so a stale request still updates zero rows and gets a conflict. Say: "A surviving mutant means a second guard covers it, or the spec is not looking. Here it is the first."
+5. Show slide 22. Explain the survivor. The `updateMany` claim at line 335 filters on the expected version, so a stale request still updates zero rows and gets a conflict. Say: "A surviving mutant means a second guard covers it, or the spec is not looking. Here it is the first."
 
-## Step 5. Job 3, trace validation (slides 21 to 23)
+## Step 5. Job 3, trace validation (slides 23 to 25)
 
-1. Show slides 21 and 22. Open `act3/traces/e2e-partner.json`. Its five events come from the browser e2e at `e2e/recovery/scenarios.cjs:95-236`.
+1. Show slides 23 and 24. Open `act3/traces/e2e-partner.json`. Its five events come from the browser e2e at `e2e/recovery/scenarios.cjs:95-236`.
 2. Convert the recording:
 
    ```bash
@@ -235,7 +241,7 @@ This step has no live commands. It gives the audience the words the rest of the 
    ```
 
    Open `act3/recorded.qnt`. Each event became a step plus an `expect` on what the recording saw.
-3. Show slide 23 and check both recordings:
+3. Show slide 25 and check both recordings:
 
    ```bash
    npm run act3:check
@@ -250,27 +256,27 @@ This step has no live commands. It gives the audience the words the rest of the 
    Open `act3/traces/tampered-double-deduct.json`. Its last row claims that a stale replay after completion deducted 2 more units. The spec says that request takes nothing.
 4. Name the logging gap. Each commit writes a `stock_transactions` row (line 621), but no row records the version or the status, and a refused request writes nothing.
 
-## Step 6. The same method elsewhere (slides 24 to 30)
+## Step 6. Spec 2, OCR, and spec 3, voice (slides 26 to 37)
 
-1. Show slide 24, the purchase-bill statechart. `EDITABLE` is a parent state holding `Draft`, `OcrReviewRequired` and `ReconciliationFailed`, and an edit re-derives which one from the bill's flags. The orange review arrow marks where the finding lives.
-2. Show slide 25. Read the highlighted review row: every event that takes a revision refuses a stale one, but review checks it only when the client sends it.
-3. Show slide 26. If time allows, run the design check on the purchase bill spec:
+1. Show slide 26, the violet divider, then slide 27, the bill's level 0 chart. `EDITABLE` is a parent state holding `Draft`, `OcrReviewRequired` and `ReconciliationFailed`. The orange review arrow marks where the finding lives.
+2. Show slides 28 to 30, the level 1 charts. Slide 28: a scan creates an import attempt that ends `INVOICE_SAVED`, `NO_STOCK_WRITTEN` or `RETRY_REJECTED`, and it never runs twice. Slide 29: every save picks the editable sub-state by one rule. Slide 30: `process` never refuses, and it skips the manual review screen.
+3. Show slide 31. If time allows, run the design check on the purchase bill spec:
 
    ```bash
    npm run ocr:design
    ```
 
    It ends with `❌ postedWhatWasSeen`. A review sent without `expectedUpdatedAt` approves content the reviewer never saw. The check at `pharmacy-purchase-invoice.service.ts:1323` runs only when the field is present. Be exact about who can reach it. The browser always sends the field. Any API client can omit it.
-4. Show slide 27. The bill replay matched the real service on 2,400 of 2,400 steps. Ten mutants were caught, and three survived because a second guard covers each. A lost race in `markReviewed` answers 500 instead of 409.
-5. Show slide 28, the voice-bar statechart. Walk the main path: Idle, Listening, Working, then Draft and Applied. Dismiss and a page change return to Idle from anywhere, so the chart states them in words.
-6. Show slide 29. Explain the two guards: an answer lands only if it carries the awaited attempt, and a draft is discarded when its page goes away.
-7. Show slide 30. The voice bar replay runs the real `voiceBarReducer`, bundled from `frontend/src/lib/voice-bar.ts`, and matched on 4,000 of 4,000 steps.
+4. Show slide 32. The bill replay matched the real service on 2,400 of 2,400 steps. Ten mutants were caught, and three survived because a second guard covers each. A lost race in `markReviewed` answers 500 instead of 409.
+5. Show slide 33, the teal divider, then slide 34, the voice bar's level 0 chart. Walk the main path: Idle, Listening, Working, then Draft and Applied.
+6. Show slides 35 and 36, the level 1 charts. Slide 35 zooms into Listening: the dictation session has a live WebRTC path and a recorded fallback, and it ends in one of four outcomes. Slide 36 zooms into Working: an answer lands only if it carries the awaited attempt, as the timeline at the bottom shows.
+7. Show slide 37. The voice bar replay runs the real `voiceBarReducer`, bundled from `frontend/src/lib/voice-bar.ts`, and matched on 4,000 of 4,000 steps.
 
-## Step 7. Close and take questions (slides 31 to 33)
+## Step 7. Close and take questions (slides 38 to 40)
 
-1. Show slide 31 and read the last column of the table.
-2. Show slide 32. Say what the method does not prove before anyone asks.
-3. Show slide 33 and leave it up during questions.
+1. Show slide 38 and read the last column of the table.
+2. Show slide 39. Say what the method does not prove before anyone asks.
+3. Show slide 40 and leave it up during questions.
 
 ## Expected questions
 
@@ -295,4 +301,5 @@ This step has no live commands. It gives the audience the words the rest of the 
 | Postgres is not available | Run `npm run act2:replay` and `MUTANT=<name> npm run act2:replay` against the stand-in, and say so. |
 | The service replay prints `Can't reach database server at 127.0.0.1:5432` | Postgres is not running. Run `"$CLINIC_REPO"/.claude/skills/verify-clinic/scripts/ensure-postgres.sh`, then rerun. |
 | The service replay fails at boot for another reason | Read `output/stack/quint-act2/backend.log`, or `output/stack/quint-ocr/backend.log` for the bill replay, in the clinic checkout. |
+| A service replay was killed mid-run, for example by a timeout | A mutant may still be patched into the clinic source. Run `git -C "$CLINIC_REPO" checkout -- backend/src` before the next run. |
 | You present after 22:00 UTC | A new sale is a late entry and starts in `RECONCILIATION_REQUIRED`. The service adapter stops with that message. Use the stand-in. |
