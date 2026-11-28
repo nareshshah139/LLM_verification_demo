@@ -1,0 +1,41 @@
+{
+  "name": "clinic-quint-demo",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "act1:open": "quint run spec/partnerSale.qnt --backend=typescript --seed=42 --max-samples=10000 --max-steps=12 --hide deducted returned",
+    "act1:verify-open": "quint verify spec/partnerSale.qnt --max-steps=6 --invariant=stockConserved",
+    "act1:decided": "quint run spec/partnerSale.qnt --backend=typescript --step=stepDecided --seed=42 --max-samples=5000 --max-steps=12 --hide deducted returned",
+    "act1:verify-decided": "quint verify spec/partnerSale.qnt --step=stepDecided --max-steps=8",
+    "act1:observe": "quint run spec/partnerSale.qnt --backend=typescript --step=stepDecided --seed=42 --max-samples=5000 --max-steps=12 --observation=cancelledPartially --hide deducted returned",
+    "act2:traces": "rm -rf act2/traces && mkdir -p act2/traces && quint run spec/partnerSale.qnt --backend=typescript --step=stepCoded --seed=7 --max-samples=200 --n-traces=200 --max-steps=12 --mbt --out-itf=act2/traces/t_{seq}.itf.json",
+    "act2:replay": "node act2/replay.mjs",
+    "act2:replay:service": "TARGET=service node act2/replay.mjs",
+    "act3:convert": "node act3/convert.mjs",
+    "act3:check": "quint test act3/recorded.qnt --backend=typescript --match=Test",
+    "voice:run": "quint run spec/voiceBar.qnt --backend=typescript --seed=42 --max-samples=10000 --max-steps=20",
+    "voice:observe": "quint run spec/voiceBar.qnt --backend=typescript --step=stepMbt --seed=42 --max-samples=10000 --max-steps=20 --observation=reachesApplied",
+    "voice:verify": "quint verify spec/voiceBar.qnt --max-steps=12 --invariant=draftIsLatest,ownerIsActive",
+    "voice:verify:quick": "quint verify spec/voiceBar.qnt --max-steps=8 --invariant=draftIsLatest,ownerIsActive",
+    "voice:traces": "rm -rf extras/voice/traces && mkdir -p extras/voice/traces && quint run spec/voiceBar.qnt --backend=typescript --step=stepMbt --seed=7 --max-samples=200 --n-traces=200 --max-steps=20 --mbt --out-itf=extras/voice/traces/t_{seq}.itf.json",
+    "voice:replay": "node extras/voice/replay.mjs",
+    "ocr:run": "quint run spec/purchaseBill.qnt --backend=typescript --seed=42 --max-samples=10000 --max-steps=12 --invariants postsAtMostOnce postedIffCommitted cancelledNeverPosted --hide bill",
+    "ocr:observe": "quint run spec/purchaseBill.qnt --backend=typescript --seed=42 --max-samples=10000 --max-steps=12 --invariants postsAtMostOnce postedIffCommitted cancelledNeverPosted --observation=reopenedThenPosted --hide bill",
+    "ocr:verify": "quint verify spec/purchaseBill.qnt --max-steps=12 --invariants postsAtMostOnce postedIffCommitted cancelledNeverPosted",
+    "ocr:design": "quint run spec/purchaseBill.qnt --backend=typescript --seed=42 --max-samples=10000 --max-steps=12 --invariants postedWhatWasSeen",
+    "ocr:design-verify": "quint verify spec/purchaseBill.qnt --max-steps=8 --invariants postedWhatWasSeen",
+    "ocr:client": "quint run spec/purchaseBill.qnt --backend=typescript --seed=42 --max-samples=10000 --max-steps=12 --step=stepClient --invariants postsAtMostOnce postedIffCommitted cancelledNeverPosted postedWhatWasSeen --hide bill",
+    "ocr:client-verify": "quint verify spec/purchaseBill.qnt --step=stepClient --max-steps=10 --invariants postsAtMostOnce postedIffCommitted cancelledNeverPosted postedWhatWasSeen",
+    "ocr:traces": "rm -rf extras/ocr/traces && mkdir -p extras/ocr/traces && quint run spec/purchaseBill.qnt --backend=typescript --step=stepCoded --seed=7 --max-samples=200 --n-traces=200 --max-steps=12 --mbt --invariants postsAtMostOnce postedIffCommitted cancelledNeverPosted --out-itf=extras/ocr/traces/t_{seq}.itf.json",
+    "ocr:replay": "node extras/ocr/replay.mjs",
+    "ocr:replay:service": "TARGET=service node extras/ocr/replay.mjs",
+    "check": "sh check.sh"
+  },
+  "devDependencies": {
+    "@informalsystems/quint": "0.35.0",
+    "esbuild": "0.28.2"
+  }
+}
